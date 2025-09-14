@@ -1,4 +1,3 @@
-
 'use client';
 
 import { realTimeFaceRecognitionAttendance } from '@/ai/flows/real-time-face-recognition-attendance';
@@ -121,9 +120,6 @@ export default function AttendancePage() {
         <p className="text-muted-foreground">
           Use your camera to mark your attendance.
         </p>
-        <Badge variant={'default'} className="mt-2">
-            Attendance Window is always OPEN
-        </Badge>
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
