@@ -5,9 +5,11 @@ import { useStudents } from '@/hooks/use-students';
 import { Users } from 'lucide-react';
 import React from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useIsClient } from '@/hooks/use-is-client';
 
 export default function EnrolledStudentsPage() {
   const { enrolledStudents } = useStudents();
+  const isClient = useIsClient();
 
   return (
     <div className="container mx-auto p-4">
@@ -20,7 +22,11 @@ export default function EnrolledStudentsPage() {
         </p>
       </div>
 
-      {enrolledStudents.length > 0 ? (
+      {!isClient ? (
+        <div className="text-center text-muted-foreground py-12">
+          <p className="text-lg">Loading students...</p>
+        </div>
+      ) : enrolledStudents.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {enrolledStudents.map((student) => (
             <Card key={student.id} className="hover:shadow-lg transition-shadow">
