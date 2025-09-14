@@ -6,6 +6,7 @@ import React, { createContext, useState, ReactNode, useRef, useEffect, useCallba
 
 interface CameraContextType {
   videoRef: React.RefObject<HTMLVideoElement>;
+  stream: MediaStream | null;
   isCameraOn: boolean;
   hasCameraPermission: boolean | null;
 }
@@ -14,6 +15,7 @@ export const CameraContext = createContext<CameraContextType | undefined>(undefi
 
 export function CameraProvider({ children }: { children: ReactNode }) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [stream, setStream] = useState<MediaStream | null>(null);
   const [isCameraOn, setIsCameraOn] = useState(false);
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const { toast } = useToast();
@@ -25,12 +27,10 @@ export function CameraProvider({ children }: { children: ReactNode }) {
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        setStream(mediaStream);
         setHasCameraPermission(true);
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          setIsCameraOn(true);
-        }
+        setIsCameraOn(true);
       } catch (error) {
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
@@ -43,17 +43,24 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    getCameraPermission();
+    if (!stream) {
+      getCameraPermission();
+    }
 
     return () => {
-        if (videoRef.current && videoRef.current.srcObject) {
-            const stream = videoRef.current.srcObject as MediaStream;
-            stream.getTracks().forEach(track => track.stop());
-        }
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [toast, stream]);
+
+  useEffect(() => {
+    if (videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
     }
-  }, [toast]);
+  }, [stream]);
   
-  const value = { videoRef, isCameraOn, hasCameraPermission };
+  const value = { videoRef, stream, isCameraOn, hasCameraPermission };
 
   return <CameraContext.Provider value={value}>{children}</CameraContext.Provider>;
 }

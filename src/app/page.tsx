@@ -17,7 +17,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 export default function AttendancePage() {
   const { toast } = useToast();
   const { enrolledStudents, presentStudents, addPresentStudent } = useStudents();
-  const { videoRef, isCameraOn, hasCameraPermission } = useCamera();
+  const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [time, setTime] = useState<Date | null>(null);
@@ -29,6 +29,12 @@ export default function AttendancePage() {
       return () => clearInterval(timer);
     }
   }, []);
+
+  useEffect(() => {
+    if (videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
+    }
+  }, [stream, videoRef]);
   
 
   const handleMarkAttendance = async () => {
