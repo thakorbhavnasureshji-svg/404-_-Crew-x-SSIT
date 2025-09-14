@@ -4,6 +4,7 @@ import { StudentProvider } from '@/contexts/student-provider';
 import AppLayout from '@/components/app-layout';
 import { Toaster } from '@/components/ui/toaster';
 import { cn } from '@/lib/utils';
+import { CameraProvider } from '@/contexts/camera-provider';
 
 export const metadata: Metadata = {
   title: 'SecureAttend',
@@ -30,9 +31,11 @@ export default function RootLayout({
         />
       </head>
       <body className={cn('font-body antialiased')}>
-        <StudentProvider>
-          <AppLayout>{children}</AppLayout>
-        </StudentProvider>
+        <CameraProvider>
+          <StudentProvider>
+            <AppLayout>{children}</AppLayout>
+          </StudentProvider>
+        </CameraProvider>
         <Toaster />
       </body>
     </html>

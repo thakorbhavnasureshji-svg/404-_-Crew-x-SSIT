@@ -5,17 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useStudents } from '@/hooks/use-students';
-import { Camera, Loader2, UserCheck, VideoOff } from 'lucide-react';
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { Loader2, UserCheck, VideoOff } from 'lucide-react';
+import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { useCamera } from '@/hooks/use-camera';
 
 export default function AttendancePage() {
   const { toast } = useToast();
   const { enrolledStudents, presentStudents, addPresentStudent } = useStudents();
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const { videoRef, isCameraOn } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isCameraOn, setIsCameraOn] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isAttendanceWindowOpen, setIsAttendanceWindowOpen] = useState(false);
   const [time, setTime] = useState(new Date());
@@ -34,42 +34,6 @@ export default function AttendancePage() {
     return () => clearInterval(timer);
   }, [checkAttendanceWindow]);
   
-  const startCamera = useCallback(async () => {
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          setIsCameraOn(true);
-        }
-      } catch (error) {
-        console.error('Error accessing camera:', error);
-        toast({
-          variant: 'destructive',
-          title: 'Camera Error',
-          description: 'Could not access the camera. Please check permissions.',
-        });
-        setIsCameraOn(false);
-      }
-    }
-  }, [toast]);
-  
-  const stopCamera = useCallback(() => {
-    if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
-      videoRef.current.srcObject = null;
-      setIsCameraOn(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    startCamera();
-    return () => {
-      stopCamera();
-    };
-  }, [startCamera, stopCamera]);
-
 
   const handleMarkAttendance = async () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -150,19 +114,16 @@ export default function AttendancePage() {
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               Camera Feed
-              <Button variant="ghost" size="icon" onClick={isCameraOn ? stopCamera : startCamera}>
-                {isCameraOn ? <VideoOff className="h-5 w-5"/> : <Camera className="h-5 w-5"/>}
-              </Button>
             </CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center space-y-4">
             <div className="w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
               {isCameraOn ? (
-                 <video ref={videoRef} autoPlay playsInline className="w-full h-full object-cover" />
+                 <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               ) : (
                 <div className="text-muted-foreground flex flex-col items-center">
                     <VideoOff className="h-16 w-16" />
-                    <p>Camera is off</p>
+                    <p>Camera is off or permission is denied.</p>
                 </div>
               )}
             </div>
