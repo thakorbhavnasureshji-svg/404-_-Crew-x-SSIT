@@ -24,7 +24,7 @@ export default function DashboardPage() {
 
     const totalEnrolled = isClient ? enrolledStudents.length : 0;
     const totalPresent = isClient ? presentStudents.length : 0;
-    const totalAbsent = isClient ? totalEnrolled - totalPresent : 0;
+    const totalAbsent = isClient ? enrolledStudents.length - presentStudents.length : 0;
     const attendancePercentage = totalEnrolled > 0 ? (totalPresent / totalEnrolled) * 100 : 0;
 
 
