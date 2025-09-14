@@ -142,7 +142,7 @@ export default function AttendancePage() {
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-2 gap-8">
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
@@ -176,38 +176,6 @@ export default function AttendancePage() {
               )}
               Mark My Attendance
             </Button>
-          </CardContent>
-        </Card>
-        
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><UserCheck /> Present Students ({presentStudents.length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!isClient ? (
-               <div className="text-center text-muted-foreground py-8">
-                <p>Loading attendance...</p>
-              </div>
-            ) : presentStudents.length > 0 ? (
-              <ul className="space-y-4 max-h-[350px] overflow-y-auto">
-                {presentStudents.map(student => (
-                  <li key={student.id} className="flex items-center space-x-4">
-                    <Avatar>
-                      <AvatarImage src={student.photoDataUri} alt={student.name} />
-                      <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-grow">
-                      <p className="font-semibold">{student.name}</p>
-                      <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="text-center text-muted-foreground py-8">
-                <p>No students have marked attendance yet.</p>
-              </div>
-            )}
           </CardContent>
         </Card>
 

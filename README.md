@@ -7,7 +7,6 @@ SecureAttend is a modern, AI-driven application designed to streamline the atten
 - **Real-time Face Recognition**: Mark attendance instantly using a live camera feed.
 - **Liveness Detection**: Prevents users from fooling the system with static photos or videos.
 - **Image-Assisted Enrollment**: Quickly enroll new students by extracting their details from document images.
-- **Voice Feedback**: The system announces a student's name upon successful attendance marking for clear confirmation.
 - **Admin Dashboard**: An analytics dashboard provides a high-level overview of attendance, including total students, present/absent counts, and attendance rates.
 - **Attendance History**: A calendar-based view allows administrators to review attendance records for any past date.
 - **Centralized Student Management**: Easily view and manage all enrolled students.
