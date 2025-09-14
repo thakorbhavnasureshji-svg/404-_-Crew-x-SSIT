@@ -1,3 +1,4 @@
+
 'use client';
 
 import { realTimeFaceRecognitionAttendance } from '@/ai/flows/real-time-face-recognition-attendance';
@@ -11,19 +12,22 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useCamera } from '@/hooks/use-camera';
 import { useIsClient } from '@/hooks/use-is-client';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function AttendancePage() {
   const { toast } = useToast();
   const { enrolledStudents, presentStudents, addPresentStudent } = useStudents();
-  const { videoRef, isCameraOn } = useCamera();
+  const { videoRef, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [time, setTime] = useState<Date | null>(null);
   const isClient = useIsClient();
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(new Date()), 1000); 
-    return () => clearInterval(timer);
+    if (typeof window !== 'undefined') {
+      const timer = setInterval(() => setTime(new Date()), 1000); 
+      return () => clearInterval(timer);
+    }
   }, []);
   
 
@@ -110,15 +114,17 @@ export default function AttendancePage() {
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center space-y-4">
             <div className="w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
-              {isCameraOn ? (
-                 <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-              ) : (
-                <div className="text-muted-foreground flex flex-col items-center">
-                    <VideoOff className="h-16 w-16" />
-                    <p>Camera is off or permission is denied.</p>
-                </div>
-              )}
+              <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
             </div>
+            {hasCameraPermission === false && (
+                <Alert variant="destructive">
+                  <VideoOff className="h-4 w-4" />
+                  <AlertTitle>Camera Access Required</AlertTitle>
+                  <AlertDescription>
+                    Please allow camera access in your browser settings to use this feature.
+                  </AlertDescription>
+                </Alert>
+              )}
             <canvas ref={canvasRef} className="hidden" />
             <Button
               size="lg"
