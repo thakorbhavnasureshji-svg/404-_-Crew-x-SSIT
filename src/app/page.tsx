@@ -140,27 +140,25 @@ export default function AttendancePage() {
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-3">
-          <Card className="max-w-4xl mx-auto">
+       <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2">
+          <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
-                Camera Feed
-              </CardTitle>
+              <CardTitle>Camera Feed</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col items-center justify-center space-y-4">
               <div className="w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
                 <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               </div>
               {hasCameraPermission === false && (
-                  <Alert variant="destructive">
-                    <VideoOff className="h-4 w-4" />
-                    <AlertTitle>Camera Access Required</AlertTitle>
-                    <AlertDescription>
-                      Please allow camera access in your browser settings to use this feature.
-                    </AlertDescription>
-                  </Alert>
-                )}
+                <Alert variant="destructive">
+                  <VideoOff className="h-4 w-4" />
+                  <AlertTitle>Camera Access Required</AlertTitle>
+                  <AlertDescription>
+                    Please allow camera access in your browser settings to use this feature.
+                  </AlertDescription>
+                </Alert>
+              )}
               <canvas ref={canvasRef} className="hidden" />
               <Button
                 size="lg"
@@ -175,6 +173,68 @@ export default function AttendancePage() {
                 )}
                 Mark My Attendance
               </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="lg:col-span-1 space-y-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserCheck /> Present Students ({isClient ? presentStudents.length : 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isClient && presentStudents.length > 0 ? (
+                <ul className="space-y-4 max-h-[200px] overflow-y-auto">
+                  {presentStudents.map((student) => (
+                    <li key={student.id} className="flex items-center space-x-4">
+                      <Avatar>
+                        <AvatarImage src={student.photoDataUri} alt={student.name} />
+                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-semibold">{student.name}</p>
+                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center text-muted-foreground py-8">
+                  <p>No students marked present yet.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <UserX /> Absent Students ({isClient ? absentStudents.length : 0})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isClient && absentStudents.length > 0 ? (
+                <ul className="space-y-4 max-h-[200px] overflow-y-auto">
+                  {absentStudents.map((student) => (
+                    <li key={student.id} className="flex items-center space-x-4">
+                      <Avatar>
+                        <AvatarImage src={student.photoDataUri} alt={student.name} />
+                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div>
+                        <p className="font-semibold">{student.name}</p>
+                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center text-muted-foreground py-8">
+                  {isClient && enrolledStudents.length === 0 ? <p>No students enrolled.</p> : <p>All students are present.</p>}
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
