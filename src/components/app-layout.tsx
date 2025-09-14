@@ -62,12 +62,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === '/parents'}
-                tooltip="Parents Group"
+                isActive={pathname === '/enrolled-students'}
+                tooltip="Enrolled Students"
               >
-                <Link href="/parents">
+                <Link href="/enrolled-students">
                   <Users />
-                  <span>Parents Group</span>
+                  <span>Enrolled Students</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
