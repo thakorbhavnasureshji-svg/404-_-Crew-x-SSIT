@@ -20,15 +20,7 @@ export default function AttendancePage() {
   const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [time, setTime] = useState<Date | null>(null);
   const isClient = useIsClient();
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const timer = setInterval(() => setTime(new Date()), 1000); 
-      return () => clearInterval(timer);
-    }
-  }, []);
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -128,9 +120,6 @@ export default function AttendancePage() {
         <h1 className="text-4xl font-bold font-headline">Live Attendance</h1>
         <p className="text-muted-foreground">
           Use your camera to mark your attendance.
-        </p>
-        <p className="font-bold mt-2 text-lg text-primary">
-          {isClient && time ? time.toLocaleTimeString() : 'Loading...'}
         </p>
         <Badge variant={'default'} className="mt-2">
             Attendance Window is always OPEN
