@@ -51,8 +51,8 @@ export default function AttendancePage() {
     const photoDataUri = canvas.toDataURL('image/jpeg');
 
     try {
-      const result = await realTimeFaceRecognitionAttendance({ photoDataUri });
-      if (result.isRecognized && result.rollNumber) {
+      const result = await realTimeFaceRecognitionAttendance({ photoDataUri, enrolledStudents });
+      if (result.isRecognized && result.rollNumber && result.studentName) {
         const student = enrolledStudents.find(
           s => s.rollNumber === result.rollNumber
         );

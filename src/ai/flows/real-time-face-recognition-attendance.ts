@@ -10,18 +10,29 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const EnrolledStudentSchema = z.object({
+  name: z.string().describe('The name of the student.'),
+  rollNumber: z.string().describe('The roll number of the student.'),
+  photoDataUri: z
+    .string()
+    .describe(
+      'A photo of the student, as a data URI.'
+    ),
+});
+
 const RealTimeFaceRecognitionAttendanceInputSchema = z.object({
   photoDataUri: z
     .string()
     .describe(
       "A photo of a face captured from the device's camera, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
     ),
+  enrolledStudents: z.array(EnrolledStudentSchema).describe("A list of currently enrolled students.")
 });
 export type RealTimeFaceRecognitionAttendanceInput = z.infer<typeof RealTimeFaceRecognitionAttendanceInputSchema>;
 
 const RealTimeFaceRecognitionAttendanceOutputSchema = z.object({
-  studentName: z.string().describe('The name of the student recognized in the photo, or null if no student is recognized.'),
-  rollNumber: z.string().describe('The roll number of the student recognized in the photo, or null if no student is recognized.'),
+  studentName: z.string().describe('The name of the student recognized in the photo, or null if no student is recognized.').nullable(),
+  rollNumber: z.string().describe('The roll number of the student recognized in the photo, or null if no student is recognized.').nullable(),
   isRecognized: z.boolean().describe('Whether or not a student was recognized in the image.'),
 });
 export type RealTimeFaceRecognitionAttendanceOutput = z.infer<typeof RealTimeFaceRecognitionAttendanceOutputSchema>;
@@ -34,11 +45,19 @@ const prompt = ai.definePrompt({
   name: 'realTimeFaceRecognitionAttendancePrompt',
   input: {schema: RealTimeFaceRecognitionAttendanceInputSchema},
   output: {schema: RealTimeFaceRecognitionAttendanceOutputSchema},
-  prompt: `You are an AI attendance tracker that takes in an image and tries to identify the person in the image.
+  prompt: `You are an AI attendance tracker that takes in an image and a list of enrolled students. Your task is to identify if the person in the image matches any of the enrolled students.
 
-  Based on the image, determine if a student is present and extract their name and roll number. If no student is recognized, return null values for studentName and rollNumber, and set isRecognized to false.
+  Enrolled Students:
+  {{#each enrolledStudents}}
+  - Name: {{this.name}}, Roll Number: {{this.rollNumber}}, Photo: {{media url=this.photoDataUri}}
+  {{/each}}
 
+  Now, look at this image captured from the camera:
   Image: {{media url=photoDataUri}}
+
+  Compare the person in the camera image with the photos of the enrolled students. If you find a match, provide the student's name and roll number and set 'isRecognized' to true.
+
+  If no match is found, return null for studentName and rollNumber, and set 'isRecognized' to false.
   `,
 });
 
@@ -49,6 +68,13 @@ const realTimeFaceRecognitionAttendanceFlow = ai.defineFlow(
     outputSchema: RealTimeFaceRecognitionAttendanceOutputSchema,
   },
   async input => {
+    if (input.enrolledStudents.length === 0) {
+      return {
+        studentName: null,
+        rollNumber: null,
+        isRecognized: false,
+      };
+    }
     const {output} = await prompt(input);
     return output!;
   }
