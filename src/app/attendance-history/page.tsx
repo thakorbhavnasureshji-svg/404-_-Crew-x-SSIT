@@ -1,7 +1,7 @@
 // src/app/attendance-history/page.tsx
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { useStudents } from '@/hooks/use-students';
@@ -9,29 +9,43 @@ import type { Student } from '@/types';
 import { format } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { UserCheck, UserX, Calendar as CalendarIcon } from 'lucide-react';
+import { useIsClient } from '@/hooks/use-is-client';
 
 export default function AttendanceHistoryPage() {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const { getAttendanceForDate, enrolledStudents } = useStudents();
-
-  const selectedDate = date || new Date();
+  const isClient = useIsClient();
   
-  const attendanceRecord = getAttendanceForDate(selectedDate);
+  const [present, setPresent] = useState<Student[]>([]);
+  const [absent, setAbsent] = useState<Student[]>([]);
 
-  let present: Student[] = [];
-  let absent: Student[] = [];
+  useEffect(() => {
+    if (!isClient) return;
 
-  if (attendanceRecord) {
-    present = attendanceRecord.present || [];
-    absent = attendanceRecord.absent || [];
-  } else if (format(selectedDate, 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd')) {
-    // For past dates with no record, all enrolled students are considered absent
-    absent = enrolledStudents;
-  }
+    const selectedDate = date || new Date();
+    const attendanceRecord = getAttendanceForDate(selectedDate);
+
+    let currentPresent: Student[] = [];
+    let currentAbsent: Student[] = [];
+
+    if (attendanceRecord) {
+      currentPresent = attendanceRecord.present || [];
+      currentAbsent = attendanceRecord.absent || [];
+    } else if (format(selectedDate, 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd')) {
+      // For past dates with no record, all enrolled students are considered absent
+      currentAbsent = enrolledStudents;
+    }
+    
+    setPresent(currentPresent);
+    setAbsent(currentAbsent);
+
+  }, [date, getAttendanceForDate, enrolledStudents, isClient]);
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
   };
+
+  const selectedDate = date || new Date();
 
   return (
     <div className="container mx-auto p-4">
@@ -64,12 +78,16 @@ export default function AttendanceHistoryPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserCheck /> Present Students ({present.length})
+                <UserCheck /> Present Students ({isClient ? present.length : 0})
               </CardTitle>
               <p className="text-sm text-muted-foreground">{format(selectedDate, 'PPP')}</p>
             </CardHeader>
             <CardContent>
-              {present.length > 0 ? (
+              {!isClient ? (
+                <div className="text-center text-muted-foreground py-8">
+                  <p>Loading attendance...</p>
+                </div>
+              ) : present.length > 0 ? (
                 <ul className="space-y-4 max-h-[350px] overflow-y-auto">
                   {present.map((student) => (
                     <li key={student.id} className="flex items-center space-x-4">
@@ -95,12 +113,16 @@ export default function AttendanceHistoryPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserX /> Absent Students ({absent.length})
+                <UserX /> Absent Students ({isClient ? absent.length : 0})
               </CardTitle>
                <p className="text-sm text-muted-foreground">{format(selectedDate, 'PPP')}</p>
             </CardHeader>
             <CardContent>
-              {absent.length > 0 ? (
+              {!isClient ? (
+                 <div className="text-center text-muted-foreground py-8">
+                  <p>Loading attendance...</p>
+                </div>
+              ) : absent.length > 0 ? (
                 <ul className="space-y-4 max-h-[350px] overflow-y-auto">
                   {absent.map((student) => (
                     <li key={student.id} className="flex items-center space-x-4">
