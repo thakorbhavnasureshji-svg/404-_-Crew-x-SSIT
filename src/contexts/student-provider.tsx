@@ -3,24 +3,7 @@
 import type { Student } from '@/types';
 import React, { createContext, useState, ReactNode } from 'react';
 
-const mockStudents: Student[] = [
-    {
-        id: '1',
-        name: 'John Doe',
-        department: 'Computer Science',
-        division: 'A',
-        rollNumber: 'CS101',
-        photoDataUri: 'https://picsum.photos/seed/john/200/200'
-    },
-    {
-        id: '2',
-        name: 'Jane Smith',
-        department: 'Information Technology',
-        division: 'B',
-        rollNumber: 'IT202',
-        photoDataUri: 'https://picsum.photos/seed/jane/200/200'
-    }
-];
+const mockStudents: Student[] = [];
 
 interface StudentContextType {
   enrolledStudents: Student[];
