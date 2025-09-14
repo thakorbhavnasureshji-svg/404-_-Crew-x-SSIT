@@ -18,7 +18,7 @@ export default function AttendancePage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isAttendanceWindowOpen, setIsAttendanceWindowOpen] = useState(false);
-  const [time, setTime] = useState(new Date());
+  const [time, setTime] = useState<Date | null>(null);
 
   const checkAttendanceWindow = useCallback(() => {
     const now = new Date();
@@ -30,7 +30,7 @@ export default function AttendancePage() {
 
   useEffect(() => {
     checkAttendanceWindow();
-    const timer = setInterval(checkAttendanceWindow, 1000 * 60); // Check every minute
+    const timer = setInterval(checkAttendanceWindow, 1000); 
     return () => clearInterval(timer);
   }, [checkAttendanceWindow]);
   
@@ -102,7 +102,7 @@ export default function AttendancePage() {
           Use your camera to mark your attendance.
         </p>
         <p className="font-bold mt-2 text-lg text-primary">
-          {time.toLocaleTimeString()}
+          {time ? time.toLocaleTimeString() : 'Loading...'}
         </p>
         <Badge variant={isAttendanceWindowOpen ? 'default' : 'destructive'} className="mt-2">
             {isAttendanceWindowOpen ? 'Attendance Window is OPEN (9 AM - 10 AM)' : 'Attendance Window is CLOSED'}
