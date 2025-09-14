@@ -71,7 +71,14 @@ export default function AttendancePage() {
 
     try {
       const result = await realTimeFaceRecognitionAttendance({ photoDataUri, enrolledStudents });
-      if (result.isRecognized && result.rollNumber && result.studentName) {
+
+      if (result.isLivenessFail) {
+        toast({
+          variant: 'destructive',
+          title: 'Liveness Check Failed',
+          description: result.livenessFailReason || 'Phone photos will not be marked as present.',
+        });
+      } else if (result.isRecognized && result.rollNumber && result.studentName) {
         const student = enrolledStudents.find(
           s => s.rollNumber === result.rollNumber
         );

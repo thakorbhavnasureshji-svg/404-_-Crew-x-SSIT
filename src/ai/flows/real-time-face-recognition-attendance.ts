@@ -34,6 +34,8 @@ const RealTimeFaceRecognitionAttendanceOutputSchema = z.object({
   studentName: z.string().describe('The name of the student recognized in the photo, or null if no student is recognized.').nullable(),
   rollNumber: z.string().describe('The roll number of the student recognized in the photo, or null if no student is recognized.').nullable(),
   isRecognized: z.boolean().describe('Whether or not a student was recognized in the image.'),
+  isLivenessFail: z.boolean().describe('Whether the check for a live person failed.').default(false),
+  livenessFailReason: z.string().describe('The reason why liveness check failed.').optional(),
 });
 export type RealTimeFaceRecognitionAttendanceOutput = z.infer<typeof RealTimeFaceRecognitionAttendanceOutputSchema>;
 
@@ -55,9 +57,11 @@ const prompt = ai.definePrompt({
   Now, look at this live image captured from the camera:
   Image: {{media url=photoDataUri}}
 
-  Compare the person in the camera image with the photos of the enrolled students. If you find a match, provide the student's name and roll number and set 'isRecognized' to true.
+  First, verify that the image contains a live person and not a photo of a person (e.g., on a phone screen). If you detect it's not a live person, set 'isLivenessFail' to true and provide a reason in 'livenessFailReason'. In this case, 'isRecognized' should be false.
 
-  If no match is found, return null for studentName and rollNumber, and set 'isRecognized' to false. Only identify students from the enrolled list.
+  If it is a live person, compare the person in the camera image with the photos of the enrolled students. If you find a match, provide the student's name and roll number and set 'isRecognized' to true.
+
+  If no match is found for a live person, return null for studentName and rollNumber, and set 'isRecognized' to false. Only identify students from the enrolled list.
   `,
 });
 
@@ -73,6 +77,7 @@ const realTimeFaceRecognitionAttendanceFlow = ai.defineFlow(
         studentName: null,
         rollNumber: null,
         isRecognized: false,
+        isLivenessFail: false,
       };
     }
     const {output} = await prompt(input);
