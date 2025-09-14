@@ -1,6 +1,7 @@
 'use client';
 
 import { realTimeFaceRecognitionAttendance } from '@/ai/flows/real-time-face-recognition-attendance';
+import { textToSpeech } from '@/ai/flows/text-to-speech';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
@@ -18,6 +19,7 @@ export default function AttendancePage() {
   const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const isClient = useIsClient();
 
   useEffect(() => {
@@ -39,6 +41,13 @@ export default function AttendancePage() {
   useEffect(() => {
     calculateAbsentStudents();
   }, [presentStudents, enrolledStudents, calculateAbsentStudents]);
+
+  const playAudio = (audioDataUri: string) => {
+    if (audioRef.current) {
+      audioRef.current.src = audioDataUri;
+      audioRef.current.play().catch(e => console.error("Audio playback failed:", e));
+    }
+  };
   
   const handleMarkAttendance = async () => {
     if (!videoRef.current || !canvasRef.current) return;
@@ -85,10 +94,17 @@ export default function AttendancePage() {
             });
           } else {
             addPresentStudent(student);
+            const welcomeMessage = `Welcome, ${result.studentName}! Your attendance is recorded.`;
             toast({
               title: 'Attendance Marked!',
-              description: `Welcome, ${result.studentName}! Your attendance is recorded.`,
+              description: welcomeMessage,
             });
+             try {
+                const { audioDataUri } = await textToSpeech({ text: welcomeMessage });
+                playAudio(audioDataUri);
+            } catch (ttsError) {
+                console.error('Text-to-speech conversion failed:', ttsError);
+            }
           }
         } else {
           toast({
@@ -118,6 +134,7 @@ export default function AttendancePage() {
 
   return (
     <div className="container mx-auto p-4 space-y-8">
+      <audio ref={audioRef} className="hidden" />
       <div className="text-center">
         <h1 className="text-4xl font-bold font-headline">Live Attendance</h1>
         <p className="text-muted-foreground">
