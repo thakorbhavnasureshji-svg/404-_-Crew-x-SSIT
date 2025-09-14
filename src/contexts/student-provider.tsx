@@ -32,16 +32,25 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   
   useEffect(() => {
     if (isBrowser) {
-      const savedStudents = localStorage.getItem('enrolledStudents');
-      if (savedStudents) {
-        setEnrolledStudents(JSON.parse(savedStudents));
-      }
+      // Clear all previous student and attendance data for a fresh start.
+      Object.keys(localStorage).forEach(key => {
+        if (key.startsWith('enrolledStudents') || key.startsWith('attendance_')) {
+          localStorage.removeItem(key);
+        }
+      });
+      setEnrolledStudents([]);
+      setPresentStudents([]);
     }
   }, []);
   
   useEffect(() => {
     if (isBrowser) {
-      localStorage.setItem('enrolledStudents', JSON.stringify(enrolledStudents));
+        if (enrolledStudents.length > 0) {
+            localStorage.setItem('enrolledStudents', JSON.stringify(enrolledStudents));
+        } else {
+            // If there are no enrolled students, ensure localStorage is cleared
+            localStorage.removeItem('enrolledStudents');
+        }
     }
   }, [enrolledStudents]);
 
@@ -52,6 +61,8 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       if (savedAttendance) {
         const record: AttendanceRecord = JSON.parse(savedAttendance);
         setPresentStudents(record.present || []);
+      } else {
+        setPresentStudents([]);
       }
     }
   }, []);
@@ -71,7 +82,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       
       const newPresentStudents = [...prev, student];
       
-      const allEnrolled = isBrowser ? JSON.parse(localStorage.getItem('enrolledStudents') || '[]') : [];
+      const allEnrolled = enrolledStudents;
 
       const newAbsentStudents = allEnrolled.filter((enrolledStudent: Student) => 
         !newPresentStudents.some(presentStudent => presentStudent.id === enrolledStudent.id)
@@ -85,7 +96,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
       setAbsentStudents(newAbsentStudents);
       return newPresentStudents;
     });
-  }, []);
+  }, [enrolledStudents]);
   
   const getAttendanceForDate = useCallback((date: Date): AttendanceRecord | null => {
     if (!isBrowser) return null;
