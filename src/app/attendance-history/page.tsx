@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { useStudents } from '@/hooks/use-students';
 import type { Student } from '@/types';
-import { format } from 'date-fns';
+import { format, isToday } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { UserCheck, UserX, Calendar as CalendarIcon } from 'lucide-react';
 import { useIsClient } from '@/hooks/use-is-client';
@@ -24,30 +24,16 @@ export default function AttendanceHistoryPage() {
 
     const selectedDate = date || new Date();
     const attendanceRecord = getAttendanceForDate(selectedDate);
-
+    
     let currentPresent: Student[] = [];
-    let currentAbsent: Student[] = [];
-
-    if (attendanceRecord) {
-      currentPresent = attendanceRecord.present || [];
-      const presentIds = new Set(currentPresent.map(s => s.id));
-      currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
-    } else {
-        // If no record, all are absent (unless it's today and no record has been created yet)
-        const todayString = format(new Date(), 'yyyy-MM-dd');
-        if (format(selectedDate, 'yyyy-MM-dd') === todayString) {
-             const todaysAttendance = getAttendanceForDate(new Date());
-             if(todaysAttendance) {
-                const presentIds = new Set(todaysAttendance.present.map(p => p.id));
-                currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
-                currentPresent = todaysAttendance.present;
-             } else {
-                currentAbsent = enrolledStudents;
-             }
-        } else {
-             currentAbsent = enrolledStudents;
-        }
+    if (attendanceRecord && attendanceRecord.present) {
+        currentPresent = enrolledStudents.filter(student => 
+            attendanceRecord.present.some(presentStudent => presentStudent.id === student.id)
+        );
     }
+    
+    const presentIds = new Set(currentPresent.map(s => s.id));
+    const currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
     
     setPresent(currentPresent);
     setAbsent(currentAbsent);
@@ -59,6 +45,9 @@ export default function AttendanceHistoryPage() {
   };
 
   const selectedDate = date || new Date();
+  const attendanceRecord = isClient ? getAttendanceForDate(selectedDate) : null;
+  const noRecordExists = !attendanceRecord;
+  const isFutureDate = selectedDate > new Date() && !isToday(selectedDate);
 
   return (
     <div className="container mx-auto p-4">
@@ -117,7 +106,11 @@ export default function AttendanceHistoryPage() {
                 </ul>
               ) : (
                 <div className="text-center text-muted-foreground py-8">
-                  <p>No students were marked present on this day.</p>
+                   {isToday(selectedDate) && noRecordExists ? (
+                     <p>No attendance has been taken today.</p>
+                   ) : (
+                     <p>No students were marked present on this day.</p>
+                   )}
                 </div>
               )}
             </CardContent>
@@ -152,7 +145,16 @@ export default function AttendanceHistoryPage() {
                 </ul>
               ) : (
                 <div className="text-center text-muted-foreground py-8">
-                   <p>No students were marked absent on this day.</p>
+                    {isToday(selectedDate) && noRecordExists ? (
+                        <p>No attendance has been taken today.</p>
+                    ): (enrolledStudents.length > 0 && present.length === enrolledStudents.length) ? (
+                        <p>All students were present on this day.</p>
+                    ) : enrolledStudents.length === 0 ? (
+                        <p>No students are enrolled in the system.</p>
+                    ) : (
+                        <p>No students were marked absent on this day.</p>
+                    )
+                    }
                 </div>
               )}
             </CardContent>
