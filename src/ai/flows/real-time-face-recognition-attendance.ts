@@ -45,19 +45,19 @@ const prompt = ai.definePrompt({
   name: 'realTimeFaceRecognitionAttendancePrompt',
   input: {schema: RealTimeFaceRecognitionAttendanceInputSchema},
   output: {schema: RealTimeFaceRecognitionAttendanceOutputSchema},
-  prompt: `You are an AI attendance tracker that takes in an image and a list of enrolled students. Your task is to identify if the person in the image matches any of the enrolled students.
+  prompt: `You are an AI attendance tracker. Your task is to identify if the person in the live camera image matches any of the enrolled students.
 
   Enrolled Students:
   {{#each enrolledStudents}}
   - Name: {{this.name}}, Roll Number: {{this.rollNumber}}, Photo: {{media url=this.photoDataUri}}
   {{/each}}
 
-  Now, look at this image captured from the camera:
+  Now, look at this live image captured from the camera:
   Image: {{media url=photoDataUri}}
 
   Compare the person in the camera image with the photos of the enrolled students. If you find a match, provide the student's name and roll number and set 'isRecognized' to true.
 
-  If no match is found, return null for studentName and rollNumber, and set 'isRecognized' to false.
+  If no match is found, return null for studentName and rollNumber, and set 'isRecognized' to false. Only identify students from the enrolled list.
   `,
 });
 

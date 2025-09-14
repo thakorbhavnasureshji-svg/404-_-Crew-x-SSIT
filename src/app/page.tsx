@@ -48,6 +48,16 @@ export default function AttendancePage() {
   
   const handleMarkAttendance = async () => {
     if (!videoRef.current || !canvasRef.current) return;
+
+    if (enrolledStudents.length === 0) {
+      toast({
+        variant: 'destructive',
+        title: 'No Students Enrolled',
+        description: 'Please enroll students before marking attendance.',
+      });
+      return;
+    }
+
     setIsLoading(true);
 
     const video = videoRef.current;
@@ -190,7 +200,7 @@ export default function AttendancePage() {
             <CardTitle className="flex items-center gap-2"><UserX /> Absent Students ({absentStudents.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {absentStudents.length > 0 ? (
+            {isClient && enrolledStudents.length > 0 && absentStudents.length > 0 ? (
               <ul className="space-y-4 max-h-[350px] overflow-y-auto">
                 {absentStudents.map(student => (
                   <li key={student.id} className="flex items-center space-x-4">
@@ -207,7 +217,7 @@ export default function AttendancePage() {
               </ul>
             ) : (
                <div className="text-center text-muted-foreground py-8">
-                <p>All enrolled students are present.</p>
+                <p>{isClient && enrolledStudents.length === 0 ? 'No students enrolled.' : 'All enrolled students are present.'}</p>
               </div>
             )}
           </CardContent>
