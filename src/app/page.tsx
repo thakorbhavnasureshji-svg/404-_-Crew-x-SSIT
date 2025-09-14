@@ -10,6 +10,7 @@ import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { useCamera } from '@/hooks/use-camera';
+import { useIsClient } from '@/hooks/use-is-client';
 
 export default function AttendancePage() {
   const { toast } = useToast();
@@ -17,22 +18,13 @@ export default function AttendancePage() {
   const { videoRef, isCameraOn } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isAttendanceWindowOpen, setIsAttendanceWindowOpen] = useState(false);
   const [time, setTime] = useState<Date | null>(null);
-
-  const checkAttendanceWindow = useCallback(() => {
-    const now = new Date();
-    setTime(now);
-    const currentHour = now.getHours();
-    // Attendance is open from 9:00 AM to 9:59 AM
-    setIsAttendanceWindowOpen(currentHour >= 9 && currentHour < 10);
-  }, []);
+  const isClient = useIsClient();
 
   useEffect(() => {
-    checkAttendanceWindow();
-    const timer = setInterval(checkAttendanceWindow, 1000); 
+    const timer = setInterval(() => setTime(new Date()), 1000); 
     return () => clearInterval(timer);
-  }, [checkAttendanceWindow]);
+  }, []);
   
 
   const handleMarkAttendance = async () => {
@@ -102,10 +94,10 @@ export default function AttendancePage() {
           Use your camera to mark your attendance.
         </p>
         <p className="font-bold mt-2 text-lg text-primary">
-          {time ? time.toLocaleTimeString() : 'Loading...'}
+          {isClient && time ? time.toLocaleTimeString() : 'Loading...'}
         </p>
-        <Badge variant={isAttendanceWindowOpen ? 'default' : 'destructive'} className="mt-2">
-            {isAttendanceWindowOpen ? 'Attendance Window is OPEN (9 AM - 10 AM)' : 'Attendance Window is CLOSED'}
+        <Badge variant={'default'} className="mt-2">
+            Attendance Window is always OPEN
         </Badge>
       </div>
 
@@ -131,7 +123,7 @@ export default function AttendancePage() {
             <Button
               size="lg"
               onClick={handleMarkAttendance}
-              disabled={isLoading || !isCameraOn || !isAttendanceWindowOpen}
+              disabled={isLoading || !isCameraOn}
               className="w-full"
             >
               {isLoading ? (
