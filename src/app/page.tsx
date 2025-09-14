@@ -6,21 +6,18 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useStudents } from '@/hooks/use-students';
-import { Loader2, UserCheck, UserX, VideoOff } from 'lucide-react';
+import { Loader2, UserCheck, VideoOff } from 'lucide-react';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useCamera } from '@/hooks/use-camera';
-import { useIsClient } from '@/hooks/use-is-client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function AttendancePage() {
   const { toast } = useToast();
-  const { enrolledStudents, presentStudents, absentStudents, addPresentStudent, setAbsentStudents } = useStudents();
+  const { enrolledStudents, presentStudents, addPresentStudent, setAbsentStudents } = useStudents();
   const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const isClient = useIsClient();
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -142,8 +139,8 @@ export default function AttendancePage() {
         </p>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-8">
-        <Card className="lg:col-span-1">
+      <div className="flex justify-center">
+        <Card className="w-full max-w-2xl">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               Camera Feed
@@ -176,38 +173,6 @@ export default function AttendancePage() {
               )}
               Mark My Attendance
             </Button>
-          </CardContent>
-        </Card>
-
-         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2"><UserX /> Absent Students ({absentStudents.length})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!isClient ? (
-               <div className="text-center text-muted-foreground py-8">
-                <p>Loading attendance...</p>
-              </div>
-            ) : isClient && enrolledStudents.length > 0 && absentStudents.length > 0 ? (
-              <ul className="space-y-4 max-h-[350px] overflow-y-auto">
-                {absentStudents.map(student => (
-                  <li key={student.id} className="flex items-center space-x-4">
-                    <Avatar>
-                      <AvatarImage src={student.photoDataUri} alt={student.name} />
-                      <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <div className="flex-grow">
-                      <p className="font-semibold">{student.name}</p>
-                      <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-               <div className="text-center text-muted-foreground py-8">
-                <p>{isClient && enrolledStudents.length === 0 ? 'No students enrolled.' : 'All enrolled students are present.'}</p>
-              </div>
-            )}
           </CardContent>
         </Card>
       </div>
