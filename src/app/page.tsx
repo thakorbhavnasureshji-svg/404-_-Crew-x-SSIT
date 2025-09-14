@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useStudents } from '@/hooks/use-students';
-import { Loader2, UserCheck, VideoOff } from 'lucide-react';
+import { Loader2, UserCheck, UserX, VideoOff, Users } from 'lucide-react';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function AttendancePage() {
   const { toast } = useToast();
-  const { enrolledStudents, presentStudents, addPresentStudent } = useStudents();
+  const { enrolledStudents, presentStudents, absentStudents, addPresentStudent, setAbsentStudents } = useStudents();
   const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -35,8 +35,17 @@ export default function AttendancePage() {
       videoRef.current.srcObject = stream;
     }
   }, [stream, videoRef]);
-  
 
+  const calculateAbsentStudents = useCallback(() => {
+    const presentIds = new Set(presentStudents.map(s => s.id));
+    const absent = enrolledStudents.filter(s => !presentIds.has(s.id));
+    setAbsentStudents(absent);
+  }, [enrolledStudents, presentStudents, setAbsentStudents]);
+
+  useEffect(() => {
+    calculateAbsentStudents();
+  }, [presentStudents, enrolledStudents, calculateAbsentStudents]);
+  
   const handleMarkAttendance = async () => {
     if (!videoRef.current || !canvasRef.current) return;
     setIsLoading(true);
@@ -111,8 +120,8 @@ export default function AttendancePage() {
         </Badge>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
-        <Card>
+      <div className="grid lg:grid-cols-3 gap-8">
+        <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center justify-between">
               Camera Feed
@@ -150,7 +159,7 @@ export default function AttendancePage() {
         
         <Card>
           <CardHeader>
-            <CardTitle>Present Students ({presentStudents.length})</CardTitle>
+            <CardTitle className="flex items-center gap-2"><UserCheck /> Present Students ({presentStudents.length})</CardTitle>
           </CardHeader>
           <CardContent>
             {presentStudents.length > 0 ? (
@@ -171,6 +180,34 @@ export default function AttendancePage() {
             ) : (
               <div className="text-center text-muted-foreground py-8">
                 <p>No students have marked attendance yet.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+         <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><UserX /> Absent Students ({absentStudents.length})</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {absentStudents.length > 0 ? (
+              <ul className="space-y-4 max-h-[350px] overflow-y-auto">
+                {absentStudents.map(student => (
+                  <li key={student.id} className="flex items-center space-x-4">
+                    <Avatar>
+                      <AvatarImage src={student.photoDataUri} alt={student.name} />
+                      <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                    </Avatar>
+                    <div className="flex-grow">
+                      <p className="font-semibold">{student.name}</p>
+                      <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+               <div className="text-center text-muted-foreground py-8">
+                <p>All enrolled students are present.</p>
               </div>
             )}
           </CardContent>
