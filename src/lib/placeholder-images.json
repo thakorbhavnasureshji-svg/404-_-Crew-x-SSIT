@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "student-avatar",
+      "description": "Default student avatar placeholder",
+      "imageUrl": "https://picsum.photos/seed/avatar/200/200",
+      "imageHint": "person portrait"
+    }
+  ]
 }
