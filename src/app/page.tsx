@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useStudents } from '@/hooks/use-students';
-import { Loader2, UserCheck, UserX, VideoOff, Users } from 'lucide-react';
+import { Loader2, UserCheck, UserX, VideoOff } from 'lucide-react';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { useCamera } from '@/hooks/use-camera';
 import { useIsClient } from '@/hooks/use-is-client';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -28,6 +27,10 @@ export default function AttendancePage() {
   }, [stream, videoRef]);
 
   const calculateAbsentStudents = useCallback(() => {
+    if(enrolledStudents.length === 0) {
+      setAbsentStudents([]);
+      return;
+    }
     const presentIds = new Set(presentStudents.map(s => s.id));
     const absent = enrolledStudents.filter(s => !presentIds.has(s.id));
     setAbsentStudents(absent);
@@ -164,7 +167,11 @@ export default function AttendancePage() {
             <CardTitle className="flex items-center gap-2"><UserCheck /> Present Students ({presentStudents.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {presentStudents.length > 0 ? (
+            {!isClient ? (
+               <div className="text-center text-muted-foreground py-8">
+                <p>Loading attendance...</p>
+              </div>
+            ) : presentStudents.length > 0 ? (
               <ul className="space-y-4 max-h-[350px] overflow-y-auto">
                 {presentStudents.map(student => (
                   <li key={student.id} className="flex items-center space-x-4">
@@ -192,7 +199,11 @@ export default function AttendancePage() {
             <CardTitle className="flex items-center gap-2"><UserX /> Absent Students ({absentStudents.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {isClient && enrolledStudents.length > 0 && absentStudents.length > 0 ? (
+            {!isClient ? (
+               <div className="text-center text-muted-foreground py-8">
+                <p>Loading attendance...</p>
+              </div>
+            ) : isClient && enrolledStudents.length > 0 && absentStudents.length > 0 ? (
               <ul className="space-y-4 max-h-[350px] overflow-y-auto">
                 {absentStudents.map(student => (
                   <li key={student.id} className="flex items-center space-x-4">

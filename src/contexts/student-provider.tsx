@@ -32,19 +32,43 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     }
   }, [enrolledStudents]);
 
+  useEffect(() => {
+    if (isBrowser) {
+      const savedAttendance = localStorage.getItem('presentStudents');
+      if (savedAttendance) {
+        const { students, timestamp } = JSON.parse(savedAttendance);
+        const hoursSinceLastAttendance = (Date.now() - timestamp) / (1000 * 60 * 60);
+
+        if (hoursSinceLastAttendance < 24) {
+          setPresentStudents(students);
+        } else {
+          localStorage.removeItem('presentStudents');
+        }
+      }
+    }
+  }, []);
+
   const addEnrolledStudent = (studentData: Omit<Student, 'id'>) => {
     const newStudent = { ...studentData, id: crypto.randomUUID() };
     setEnrolledStudents((prev) => [...prev, newStudent]);
   };
 
   const addPresentStudent = (student: Student) => {
-    setPresentStudents((prev) => {
-      if (prev.find((s) => s.id === student.id)) {
-        return prev;
-      }
-      return [...prev, student];
-    });
+    const newPresentStudents = [...presentStudents];
+    if (!newPresentStudents.find((s) => s.id === student.id)) {
+      newPresentStudents.push(student);
+    }
+    
+    setPresentStudents(newPresentStudents);
     setAbsentStudents((prev) => prev.filter((s) => s.id !== student.id));
+    
+    if (isBrowser) {
+      const attendanceData = {
+        students: newPresentStudents,
+        timestamp: Date.now(),
+      };
+      localStorage.setItem('presentStudents', JSON.stringify(attendanceData));
+    }
   };
 
   const value = { enrolledStudents, presentStudents, absentStudents, addEnrolledStudent, addPresentStudent, setAbsentStudents };
