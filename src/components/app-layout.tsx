@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Camera, Shield, Users, UserPlus, CalendarClock } from 'lucide-react';
+import { Camera, Shield, Users, UserPlus, CalendarClock, LayoutDashboard } from 'lucide-react';
 import { Button } from './ui/button';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -44,6 +44,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <Link href="/">
                   <Camera />
                   <span>Attendance</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname === '/dashboard'}
+                tooltip="Dashboard"
+              >
+                <Link href="/dashboard">
+                  <LayoutDashboard />
+                  <span>Dashboard</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
