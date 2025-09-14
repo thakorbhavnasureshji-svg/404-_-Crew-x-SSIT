@@ -1,9 +1,15 @@
 'use client';
 
 import type { Student } from '@/types';
-import React, { createContext, useState, ReactNode, useEffect } from 'react';
+import { format, startOfToday } from 'date-fns';
+import React, { createContext, useState, ReactNode, useEffect, useCallback } from 'react';
 
 const isBrowser = typeof window !== 'undefined';
+
+interface AttendanceRecord {
+  present: Student[];
+  absent: Student[];
+}
 
 interface StudentContextType {
   enrolledStudents: Student[];
@@ -12,6 +18,7 @@ interface StudentContextType {
   addEnrolledStudent: (student: Omit<Student, 'id'>) => void;
   addPresentStudent: (student: Student) => void;
   setAbsentStudents: (students: Student[]) => void;
+  getAttendanceForDate: (date: Date) => AttendanceRecord | null;
 }
 
 export const StudentContext = createContext<StudentContextType | undefined>(undefined);
@@ -26,6 +33,8 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   const [presentStudents, setPresentStudents] = useState<Student[]>([]);
   const [absentStudents, setAbsentStudents] = useState<Student[]>([]);
 
+  const getAttendanceKey = (date: Date) => `attendance_${format(date, 'yyyy-MM-dd')}`;
+  
   useEffect(() => {
     if (isBrowser) {
       localStorage.setItem('enrolledStudents', JSON.stringify(enrolledStudents));
@@ -34,16 +43,12 @@ export function StudentProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (isBrowser) {
-      const savedAttendance = localStorage.getItem('presentStudents');
+      const todayKey = getAttendanceKey(new Date());
+      const savedAttendance = localStorage.getItem(todayKey);
       if (savedAttendance) {
-        const { students, timestamp } = JSON.parse(savedAttendance);
-        const hoursSinceLastAttendance = (Date.now() - timestamp) / (1000 * 60 * 60);
-
-        if (hoursSinceLastAttendance < 24) {
-          setPresentStudents(students);
-        } else {
-          localStorage.removeItem('presentStudents');
-        }
+        const record: AttendanceRecord = JSON.parse(savedAttendance);
+        setPresentStudents(record.present || []);
+        setAbsentStudents(record.absent || []);
       }
     }
   }, []);
@@ -53,25 +58,48 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     setEnrolledStudents((prev) => [...prev, newStudent]);
   };
 
-  const addPresentStudent = (student: Student) => {
-    const newPresentStudents = [...presentStudents];
-    if (!newPresentStudents.find((s) => s.id === student.id)) {
-      newPresentStudents.push(student);
-    }
-    
-    setPresentStudents(newPresentStudents);
-    setAbsentStudents((prev) => prev.filter((s) => s.id !== student.id));
-    
-    if (isBrowser) {
-      const attendanceData = {
-        students: newPresentStudents,
-        timestamp: Date.now(),
-      };
-      localStorage.setItem('presentStudents', JSON.stringify(attendanceData));
-    }
-  };
+  const addPresentStudent = useCallback((student: Student) => {
+    const today = new Date();
+    const todayKey = getAttendanceKey(today);
 
-  const value = { enrolledStudents, presentStudents, absentStudents, addEnrolledStudent, addPresentStudent, setAbsentStudents };
+    setPresentStudents((prev) => {
+      const isAlreadyPresent = prev.some((s) => s.id === student.id);
+      if (isAlreadyPresent) return prev;
+      
+      const newPresentStudents = [...prev, student];
+
+      setAbsentStudents((prevAbsent) => {
+         const newAbsentStudents = prevAbsent.filter((s) => s.id !== student.id);
+         if (isBrowser) {
+           const attendanceRecord: AttendanceRecord = { present: newPresentStudents, absent: newAbsentStudents };
+           localStorage.setItem(todayKey, JSON.stringify(attendanceRecord));
+         }
+         return newAbsentStudents;
+      });
+
+      return newPresentStudents;
+    });
+  }, []);
+
+  const getAttendanceForDate = useCallback((date: Date): AttendanceRecord | null => {
+    if (!isBrowser) return null;
+    const dateKey = getAttendanceKey(date);
+    const savedData = localStorage.getItem(dateKey);
+    if (savedData) {
+      return JSON.parse(savedData) as AttendanceRecord;
+    }
+    return null;
+  }, []);
+
+  const value = { 
+    enrolledStudents, 
+    presentStudents, 
+    absentStudents, 
+    addEnrolledStudent, 
+    addPresentStudent, 
+    setAbsentStudents,
+    getAttendanceForDate 
+  };
 
   return <StudentContext.Provider value={value}>{children}</StudentContext.Provider>;
 }
