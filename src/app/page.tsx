@@ -141,8 +141,8 @@ export default function AttendancePage() {
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-          <Card>
+        <div className="lg:col-span-3">
+          <Card className="max-w-4xl mx-auto">
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 Camera Feed
@@ -175,72 +175,6 @@ export default function AttendancePage() {
                 )}
                 Mark My Attendance
               </Button>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="lg:col-span-1 space-y-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserCheck /> Present Students ({isClient ? presentStudents.length : 0})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isClient && presentStudents.length > 0 ? (
-                <ul className="space-y-4 max-h-[350px] overflow-y-auto">
-                  {presentStudents.map((student) => (
-                    <li key={student.id} className="flex items-center space-x-4">
-                      <Avatar>
-                        <AvatarImage src={student.photoDataUri} alt={student.name} />
-                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div className="flex-grow">
-                        <p className="font-semibold">{student.name}</p>
-                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className="text-center text-muted-foreground py-8">
-                  <p>No students have been marked present yet.</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UserX /> Absent Students ({isClient ? absentStudents.length : 0})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isClient && absentStudents.length > 0 ? (
-                <ul className="space-y-4 max-h-[350px] overflow-y-auto">
-                  {absentStudents.map((student) => (
-                    <li key={student.id} className="flex items-center space-x-4">
-                      <Avatar>
-                        <AvatarImage src={student.photoDataUri} alt={student.name} />
-                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-semibold">{student.name}</p>
-                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                 <div className="text-center text-muted-foreground py-8">
-                    {isClient && enrolledStudents.length > 0 ? (
-                        <p>All students are present.</p>
-                    ) : (
-                        <p>No students are enrolled.</p>
-                    )}
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
