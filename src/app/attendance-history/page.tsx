@@ -30,10 +30,23 @@ export default function AttendanceHistoryPage() {
 
     if (attendanceRecord) {
       currentPresent = attendanceRecord.present || [];
-      currentAbsent = attendanceRecord.absent || [];
-    } else if (format(selectedDate, 'yyyy-MM-dd') !== format(new Date(), 'yyyy-MM-dd')) {
-      // For past dates with no record, all enrolled students are considered absent
-      currentAbsent = enrolledStudents;
+      const presentIds = new Set(currentPresent.map(s => s.id));
+      currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
+    } else {
+        // If no record, all are absent (unless it's today and no record has been created yet)
+        const todayString = format(new Date(), 'yyyy-MM-dd');
+        if (format(selectedDate, 'yyyy-MM-dd') === todayString) {
+             const todaysAttendance = getAttendanceForDate(new Date());
+             if(todaysAttendance) {
+                const presentIds = new Set(todaysAttendance.present.map(p => p.id));
+                currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
+                currentPresent = todaysAttendance.present;
+             } else {
+                currentAbsent = enrolledStudents;
+             }
+        } else {
+             currentAbsent = enrolledStudents;
+        }
     }
     
     setPresent(currentPresent);
