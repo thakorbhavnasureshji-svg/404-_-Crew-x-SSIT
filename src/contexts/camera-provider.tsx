@@ -54,12 +54,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
         getCameraPermission();
     }
 
-    return () => {
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
-    };
-  }, [toast, stream, hasCameraPermission]);
+  }, [toast, hasCameraPermission]);
   
   const value = { videoRef, stream, isCameraOn, hasCameraPermission };
 
