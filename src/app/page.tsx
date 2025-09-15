@@ -16,17 +16,11 @@ import { useIsClient } from '@/hooks/use-is-client';
 export default function AttendancePage() {
   const { toast } = useToast();
   const { enrolledStudents, presentStudents, absentStudents, addPresentStudent, setAbsentStudents } = useStudents();
-  const { videoRef, stream, isCameraOn, hasCameraPermission } = useCamera();
+  const { videoRef, isCameraOn, hasCameraPermission } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const isClient = useIsClient();
-
-  useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
-    }
-  }, [stream, videoRef]);
 
   const calculateAbsentStudents = useCallback(() => {
     if (!isClient) return;
@@ -149,16 +143,15 @@ export default function AttendancePage() {
             <CardContent className="flex flex-col items-center justify-center space-y-4">
               <div className="w-full aspect-video bg-muted rounded-md overflow-hidden flex items-center justify-center">
                 <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                 {isClient && hasCameraPermission === false && (
+                    <div className="absolute flex flex-col items-center text-center p-4">
+                        <VideoOff className="h-12 w-12 text-muted-foreground" />
+                        <h3 className="text-lg font-semibold mt-2">Camera Permission Denied</h3>
+                        <p className="text-sm text-muted-foreground">Please grant camera access in your browser settings to continue.</p>
+                    </div>
+                 )}
               </div>
-              {hasCameraPermission === false && (
-                <Alert variant="destructive">
-                  <VideoOff className="h-4 w-4" />
-                  <AlertTitle>Camera Access Required</AlertTitle>
-                  <AlertDescription>
-                    Please allow camera access in your browser settings to use this feature.
-                  </AlertDescription>
-                </Alert>
-              )}
+             
               <canvas ref={canvasRef} className="hidden" />
               <Button
                 size="lg"

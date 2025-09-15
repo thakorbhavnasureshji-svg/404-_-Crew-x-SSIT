@@ -2,7 +2,7 @@
 'use client';
 
 import { useToast } from '@/hooks/use-toast';
-import React, { createContext, useState, ReactNode, useRef, useEffect, useCallback } from 'react';
+import React, { createContext, useState, ReactNode, useRef, useEffect } from 'react';
 
 interface CameraContextType {
   videoRef: React.RefObject<HTMLVideoElement>;
@@ -22,15 +22,22 @@ export function CameraProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const getCameraPermission = async () => {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (typeof window === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setHasCameraPermission(false);
+        setIsCameraOn(false);
         return;
       }
+      
       try {
         const mediaStream = await navigator.mediaDevices.getUserMedia({ video: true });
         setStream(mediaStream);
         setHasCameraPermission(true);
         setIsCameraOn(true);
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+        }
+
       } catch (error) {
         console.error('Error accessing camera:', error);
         setHasCameraPermission(false);
@@ -43,8 +50,8 @@ export function CameraProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    if (!stream) {
-      getCameraPermission();
+    if (hasCameraPermission === null) {
+        getCameraPermission();
     }
 
     return () => {
@@ -52,13 +59,7 @@ export function CameraProvider({ children }: { children: ReactNode }) {
         stream.getTracks().forEach(track => track.stop());
       }
     };
-  }, [toast, stream]);
-
-  useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
-    }
-  }, [stream]);
+  }, [toast, stream, hasCameraPermission]);
   
   const value = { videoRef, stream, isCameraOn, hasCameraPermission };
 
