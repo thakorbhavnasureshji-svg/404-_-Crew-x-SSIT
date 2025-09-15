@@ -6,17 +6,21 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { useStudents } from '@/hooks/use-students';
-import { Loader2, UserCheck, VideoOff } from 'lucide-react';
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import { Loader2, UserCheck, VideoOff, UserX } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useCamera } from '@/hooks/use-camera';
 import { useIsClient } from '@/hooks/use-is-client';
+import type { Student } from '@/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
 
 export default function AttendancePage() {
   const { toast } = useToast();
-  const { enrolledStudents, addPresentStudent } = useStudents();
+  const { enrolledStudents, presentStudents, addPresentStudent } = useStudents();
   const { videoRef, isCameraOn, hasCameraPermission, stream } = useCamera();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [absentStudents, setAbsentStudents] = useState<Student[]>([]);
   const audioRef = useRef<HTMLAudioElement>(null);
   const isClient = useIsClient();
 
@@ -25,6 +29,14 @@ export default function AttendancePage() {
       videoRef.current.srcObject = stream;
     }
   }, [isCameraOn, stream, videoRef]);
+
+  useEffect(() => {
+    if (!isClient) return;
+
+    const presentStudentIds = new Set(presentStudents.map(s => s.id));
+    const absent = enrolledStudents.filter(s => !presentStudentIds.has(s.id));
+    setAbsentStudents(absent);
+  }, [enrolledStudents, presentStudents, isClient]);
 
 
   const playAudio = (audioDataUri: string) => {
@@ -164,6 +176,73 @@ export default function AttendancePage() {
             </CardContent>
           </Card>
         </div>
+
+        <div className="lg:col-span-3 grid md:grid-cols-2 gap-8">
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <UserCheck /> Present Students ({presentStudents.length})
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {isClient && presentStudents.length > 0 ? (
+                        <ul className="space-y-4 max-h-[400px] overflow-y-auto">
+                            {presentStudents.map((student) => (
+                                <li key={student.id} className="flex items-center space-x-4">
+                                    <Avatar>
+                                        <AvatarImage src={student.photoDataUri} alt={student.name} />
+                                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{student.name}</p>
+                                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <div className="text-center text-muted-foreground py-8">
+                            <p>No students have been marked present yet.</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                        <UserX /> Absent Students ({absentStudents.length})
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {isClient && absentStudents.length > 0 ? (
+                        <ul className="space-y-4 max-h-[400px] overflow-y-auto">
+                            {absentStudents.map((student) => (
+                                <li key={student.id} className="flex items-center space-x-4">
+                                    <Avatar>
+                                        <AvatarImage src={student.photoDataUri} alt={student.name} />
+                                        <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-semibold">{student.name}</p>
+                                        <p className="text-sm text-muted-foreground">Roll No: {student.rollNumber}</p>
+                                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                         <div className="text-center text-muted-foreground py-8">
+                           {isClient && enrolledStudents.length > 0 ? (
+                                <p>All students are present.</p>
+                            ) : (
+                                <p>No students are enrolled.</p>
+                            )}
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+
       </div>
     </div>
   );
