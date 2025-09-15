@@ -1,12 +1,12 @@
 // src/app/attendance-history/page.tsx
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import { useStudents } from '@/hooks/use-students';
 import type { Student } from '@/types';
-import { format, isToday } from 'date-fns';
+import { format, isToday, isPast } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { UserCheck, UserX, Calendar as CalendarIcon } from 'lucide-react';
 import { useIsClient } from '@/hooks/use-is-client';
@@ -19,35 +19,37 @@ export default function AttendanceHistoryPage() {
   const [present, setPresent] = useState<Student[]>([]);
   const [absent, setAbsent] = useState<Student[]>([]);
 
-  useEffect(() => {
-    if (!isClient) return;
-
+  const updateAttendanceLists = useCallback(() => {
     const selectedDate = date || new Date();
     const attendanceRecord = getAttendanceForDate(selectedDate);
     
-    let currentPresent: Student[] = [];
-    if (attendanceRecord && attendanceRecord.present) {
-        currentPresent = enrolledStudents.filter(student => 
-            attendanceRecord.present.some(presentStudent => presentStudent.id === student.id)
+    let presentStudents: Student[] = [];
+    if (attendanceRecord?.present) {
+        presentStudents = enrolledStudents.filter(student =>
+            attendanceRecord.present.some(p => p.id === student.id)
         );
     }
     
-    const presentIds = new Set(currentPresent.map(s => s.id));
-    const currentAbsent = enrolledStudents.filter(s => !presentIds.has(s.id));
+    const presentIds = new Set(presentStudents.map(s => s.id));
+    const absentStudents = enrolledStudents.filter(s => !presentIds.has(s.id));
     
-    setPresent(currentPresent);
-    setAbsent(currentAbsent);
+    setPresent(presentStudents);
+    setAbsent(absentStudents);
+  }, [date, getAttendanceForDate, enrolledStudents]);
 
-  }, [date, getAttendanceForDate, enrolledStudents, isClient]);
+  useEffect(() => {
+    if (isClient) {
+      updateAttendanceLists();
+    }
+  }, [date, isClient, updateAttendanceLists]);
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
   };
 
   const selectedDate = date || new Date();
-  const attendanceRecord = isClient ? getAttendanceForDate(selectedDate) : null;
-  const noRecordExists = !attendanceRecord;
-  const isFutureDate = selectedDate > new Date() && !isToday(selectedDate);
+  
+  const noRecordExists = isClient && !getAttendanceForDate(selectedDate)?.present.length;
 
   return (
     <div className="container mx-auto p-4">
@@ -80,7 +82,7 @@ export default function AttendanceHistoryPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserCheck /> Present Students ({isClient ? present.length : 0})
+                <UserCheck /> Present Students ({present.length})
               </CardTitle>
               <p className="text-sm text-muted-foreground">{format(selectedDate, 'PPP')}</p>
             </CardHeader>
@@ -119,7 +121,7 @@ export default function AttendanceHistoryPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserX /> Absent Students ({isClient ? absent.length : 0})
+                <UserX /> Absent Students ({absent.length})
               </CardTitle>
                <p className="text-sm text-muted-foreground">{format(selectedDate, 'PPP')}</p>
             </CardHeader>
@@ -145,14 +147,16 @@ export default function AttendanceHistoryPage() {
                 </ul>
               ) : (
                 <div className="text-center text-muted-foreground py-8">
-                    {isToday(selectedDate) && noRecordExists ? (
+                    {(isToday(selectedDate) && noRecordExists) ? (
                         <p>No attendance has been taken today.</p>
-                    ): (enrolledStudents.length > 0 && present.length === enrolledStudents.length) ? (
+                    ) : (enrolledStudents.length > 0 && present.length === enrolledStudents.length) ? (
                         <p>All students were present on this day.</p>
-                    ) : enrolledStudents.length === 0 ? (
+                    ) : (enrolledStudents.length === 0) ? (
                         <p>No students are enrolled in the system.</p>
+                    ) : (isPast(selectedDate) && enrolledStudents.length > 0 && present.length === 0) ? (
+                        <p>All students were absent on this day.</p>
                     ) : (
-                        <p>No students were marked absent on this day.</p>
+                        <p>All students are present.</p>
                     )
                     }
                 </div>
