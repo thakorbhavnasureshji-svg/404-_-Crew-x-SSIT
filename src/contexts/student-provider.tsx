@@ -28,6 +28,8 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     return saved ? JSON.parse(saved) : [];
   });
   
+  const getAttendanceKey = (date: Date) => `attendance_${format(date, 'yyyy-MM-dd')}`;
+
   const [presentStudents, setPresentStudents] = useState<Student[]>(() => {
     if (!isBrowser) return [];
     const todayKey = getAttendanceKey(new Date());
@@ -38,8 +40,6 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     }
     return [];
   });
-
-  const getAttendanceKey = (date: Date) => `attendance_${format(date, 'yyyy-MM-dd')}`;
 
   useEffect(() => {
     if (isBrowser) {
