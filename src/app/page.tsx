@@ -219,7 +219,7 @@ export default function AttendancePage() {
                 <ul className="space-y-4 max-h-[200px] overflow-y-auto">
                   {absentStudents.map((student) => (
                     <li key={student.id} className="flex items-center space-x-4">
-                      <Avatar>
+                       <Avatar>
                         <AvatarImage src={student.photoDataUri} alt={student.name} />
                         <AvatarFallback>{student.name.charAt(0)}</AvatarFallback>
                       </Avatar>

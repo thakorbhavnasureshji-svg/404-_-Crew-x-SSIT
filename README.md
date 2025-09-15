@@ -70,44 +70,45 @@ This section provides a detailed breakdown of the entire codebase, explaining th
 └── package.json                # Project dependencies and scripts
 ```
 
-### Core Application Logic (`src/app`)
+## Backend Logic (AI Flows)
 
--   **`layout.tsx`**: Sets up the root HTML structure, including fonts and global providers (`StudentProvider`, `CameraProvider`).
--   **`page.tsx`**: The main page for marking attendance. It features the live camera feed, buttons to capture and verify attendance, and lists of present and absent students for the current day.
--   **`dashboard/page.tsx`**: The Admin Dashboard, which displays key analytics like total enrolled students, present/absent counts for the day, and a chart for weekly attendance trends.
--   **`enroll/page.tsx`**: A form for adding new students. It supports both manual data entry and AI-powered data extraction from a document photo.
--   **`enrolled-students/page.tsx`**: Displays a gallery of all students currently enrolled in the system, showing their photo, name, and other details.
--   **`attendance-history/page.tsx`**: Allows users to select a date from a calendar to view a historical record of present and absent students for that day.
+In a Next.js application like this one, the "backend" logic is handled by server-side code that runs in a Node.js environment, separate from the user's browser. In SecureAttend, all backend intelligence is powered by **Genkit AI flows**.
 
-### AI Flows (`src/ai/flows`)
+These flows are TypeScript files located in the `src/ai/flows/` directory. They are designed as self-contained, server-side functions that can be called directly from our frontend components (thanks to Next.js Server Actions).
 
-This directory contains the server-side Genkit flows that power the app's AI features.
+Here’s a breakdown of each backend flow:
 
--   **`real-time-face-recognition-attendance.ts`**: The core AI flow for attendance. It takes a captured camera image and a list of enrolled students. It performs liveness detection and compares the captured face against the enrolled students' photos to find a match.
--   **`image-assisted-enrollment.ts`**: This flow powers the "Scan Document" feature. It takes an image of a student document and uses a multimodal AI model to extract text fields like `name`, `department`, and `rollNumber`.
--   **`text-to-speech.ts`**: Converts a given text string into audible speech. This is used to provide voice feedback when a student's attendance is marked successfully.
+### 1. `real-time-face-recognition-attendance.ts`
 
-### State Management (`src/contexts`)
+-   **Purpose**: This is the most critical backend component. It handles the core task of identifying a student from a camera image and marking their attendance.
+-   **How it Works**:
+    1.  It receives a live camera image (`photoDataUri`) and the list of all `enrolledStudents` from the frontend.
+    2.  It uses a powerful multimodal AI model to perform two key checks:
+        -   **Liveness Check**: It first verifies if the image contains a real, live person, not just a static photo (e.g., a picture on a phone). This prevents basic forms of cheating.
+        -   **Face Recognition**: If the liveness check passes, the model compares the face in the camera image against the profile photos of all enrolled students.
+    3.  It returns a structured object indicating whether a student was recognized, if the liveness check failed, and the matched student's details (`studentName`, `rollNumber`).
 
-The application uses React's Context API for managing global state, avoiding the need for a more complex state management library.
+### 2. `image-assisted-enrollment.ts`
 
--   **`camera-provider.tsx`**: Manages access to the device's camera. It requests permission, handles the media stream, and provides the video feed to any component that needs it.
--   **`student-provider.tsx`**: The main data hub for the application. It manages the list of `enrolledStudents` and the daily `presentStudents` and `absentStudents`. All data is persisted in the browser's `localStorage`.
+-   **Purpose**: This flow powers the "Scan Document" feature on the enrollment page, making it faster to add new students.
+-   **How it Works**:
+    1.  It receives an image of a student's ID card or document (`photoDataUri`).
+    2.  It uses a multimodal AI model to "read" the image and extract key text fields: `name`, `department`, `division`, and `rollNumber`.
+    3.  It returns the extracted information as a structured JSON object, which the frontend then uses to pre-fill the enrollment form.
 
-### UI and Components (`src/components`)
+### 3. `text-to-speech.ts`
 
--   **`app-layout.tsx`**: Defines the primary UI structure, including the persistent sidebar for navigation and the main content area where the pages are rendered.
--   **`ui/`**: This directory holds all the UI components (like `Button`, `Card`, `Calendar`, etc.) provided by ShadCN UI. They are highly customizable and form the building blocks of the application's interface.
+-   **Purpose**: This flow provides auditory feedback to the user, enhancing the user experience.
+-   **How it Works**:
+    1.  It receives a simple text string (e.g., "Welcome, John Doe!").
+    2.  It calls a specialized text-to-speech AI model to convert that string into audio.
+    3.  It returns the audio as a `base64`-encoded data URI, which can be played directly in the browser using the `<audio>` HTML element.
 
-## How It Works
+### How Frontend and Backend Communicate
 
-1.  **Enrollment**: An admin enrolls a new student via the "Enroll Student" page. They can fill out the form manually or scan a document to have the AI pre-fill the fields. A photo of the student is required. All data is saved to the browser's `localStorage`.
-2.  **Attendance Marking**: On the homepage, the user points the camera at a student. Pressing "Mark My Attendance" captures a frame from the video feed.
-3.  **AI Recognition**: The captured image is sent to the `realTimeFaceRecognitionAttendance` Genkit flow. The AI model checks for liveness and compares the face to the photos of all enrolled students.
-4.  **Confirmation**:
-    -   If a match is found, the student is added to the "Present Students" list for the day. A toast notification appears, and the system speaks a welcome message.
-    -   If no match is found or the liveness check fails, a descriptive error message is shown.
-5.  **History and Analytics**: The "Attendance History" page can be used to review past records, and the "Dashboard" provides a visual summary of attendance data.
+The frontend pages (located in `src/app/`) call these backend flows as if they were regular TypeScript functions. For example, on the main attendance page (`src/app/page.tsx`), the `handleMarkAttendance` function directly `await`s the result from `realTimeFaceRecognitionAttendance(...)`.
+
+This seamless integration is made possible by the `'use server';` directive at the top of each flow file, which tells Next.js to treat these functions as server-side actions that can be securely called from client components.
 
 ## Getting Started
 
