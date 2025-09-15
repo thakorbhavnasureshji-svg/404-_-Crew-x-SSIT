@@ -20,13 +20,14 @@ export default function AttendanceHistoryPage() {
   const [absent, setAbsent] = useState<Student[]>([]);
 
   const updateAttendanceLists = useCallback(() => {
+    if (!isClient) return;
     const selectedDate = date || new Date();
     const attendanceRecord = getAttendanceForDate(selectedDate);
     
     let presentStudents: Student[] = [];
     if (attendanceRecord?.present) {
         presentStudents = enrolledStudents.filter(student =>
-            attendanceRecord.present.some(p => p.id === student.id)
+            (attendanceRecord.present || []).some(p => p.id === student.id)
         );
     }
     
@@ -35,13 +36,11 @@ export default function AttendanceHistoryPage() {
     
     setPresent(presentStudents);
     setAbsent(absentStudents);
-  }, [date, getAttendanceForDate, enrolledStudents]);
+  }, [date, getAttendanceForDate, enrolledStudents, isClient]);
 
   useEffect(() => {
-    if (isClient) {
-      updateAttendanceLists();
-    }
-  }, [date, isClient, updateAttendanceLists]);
+    updateAttendanceLists();
+  }, [date, updateAttendanceLists]);
 
   const handleDateSelect = (selectedDate: Date | undefined) => {
     setDate(selectedDate);
